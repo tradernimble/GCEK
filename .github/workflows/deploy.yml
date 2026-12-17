@@ -43,7 +43,14 @@ jobs:
           PORT: ${{ secrets.VPS_PORT || 22 }}
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
+          host=$(printf '%s' "$HOST" | tr -d '[:space:]')
+          port=$(printf '%s' "$PORT" | tr -d '[:space:]')
+          ssh-keyscan -p "$port" -T 20 -H "$host" >> ~/.ssh/known_hosts || true
+          if ! grep -q . ~/.ssh/known_hosts; then
+            echo "ssh-keyscan found no host key" >&2
+            ssh-keyscan -vvv -p "$port" -T 20 "$host" || true
+            exit 1
+          fi
 
       - name: Sync site to VPS
         env:
